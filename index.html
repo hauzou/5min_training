@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1日5分マンション向け筋トレタイマー</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --background-color: #ecf0f1;
+            --text-color: #2c3e50;
+            --white: #ffffff;
+            --danger-color: #e74c3c;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--white);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+        }
+
+        #workout-list-container {
+            margin-bottom: 20px;
+        }
+
+        #workout-list-container h2 {
+            font-size: 1.2em;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+
+        #workout-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+        }
+
+        #workout-list li {
+            background-color: var(--background-color);
+            margin-bottom: 8px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        #timer-container {
+            display: none;
+        }
+
+        #timer-display {
+            font-size: 6em;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 20px 0;
+            line-height: 1;
+        }
+
+        #current-workout h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            color: var(--secondary-color);
+        }
+        
+        #current-workout p {
+            font-size: 1.1em;
+            line-height: 1.6;
+            min-height: 50px;
+        }
+
+        .button {
+            display: inline-block;
+            width: 80%;
+            max-width: 300px;
+            padding: 15px 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--white);
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .button:hover {
+            background-color: #2980b9;
+        }
+        
+        .button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        #stop-btn {
+            background-color: var(--danger-color);
+            margin-top: 15px;
+        }
+        #stop-btn:hover {
+            background-color: #c0392b;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>筋トレタイマー</h1>
+
+        <div id="setup-container">
+            <div id="workout-list-container">
+                <h2>今日の筋トレメニュー</h2>
+                <ul id="workout-list"></ul>
+            </div>
+            <button id="start-btn" class="button">スタート</button>
+        </div>
+
+        <div id="timer-container">
+            <div id="timer-display">30</div>
+            <div id="current-workout">
+                <h2 id="workout-name"></h2>
+                <p id="workout-description"></p>
+            </div>
+            <button id="stop-btn" class="button">終了する</button>
+        </div>
+    </div>
+
+    <script>
+        const allWorkouts = [
+            { name: "壁スクワット", description: "壁に背中をつけて、空気椅子のように腰を落とします。膝がつま先より前に出ないように注意。" },
+            { name: "プランク（肘つき）", description: "うつ伏せになり、肘とつま先で体を支えます。頭からかかとまで一直線をキープ。" },
+            { name: "プランク（手つき）", description: "腕立て伏せの姿勢で、手とつま先で体を支えます。お腹に力を入れて腰が反らないように。" },
+            { name: "ヒップリフト", description: "仰向けで膝を立て、お尻を持ち上げます。肩から膝までが一直線になるように。" },
+            { name: "腕立て伏せ（膝つき）", description: "膝をついた状態で腕立て伏せを行います。胸を床に近づけるように意識します。" },
+            { name: "腕立て伏せ（膝なし）", description: "通常の腕立て伏せです。体を一直線に保ち、胸から床に近づけます。" },
+            { name: "マーチ", description: "その場で足踏みをしながら、腕を大きく振ります。太ももを高く上げるのがポイント。" },
+            { name: "ステップタッチ", description: "足を横に一歩出し、反対の足を揃えます。リズミカルに繰り返しましょう。" },
+            { name: "肩回し＆腕回し", description: "肩や腕をゆっくり大きく回します。前回し、後ろ回しを交互に行いましょう。" },
+            { name: "かかと上げ下げ", description: "立った状態でかかとをゆっくり上げ下げします。ふくらはぎを意識しましょう。" },
+            { name: "サイドプランク（左）", description: "横向きになり、片肘と足で体を支えます。体が「く」の字にならないように。" },
+            { name: "サイドプランク（右）", description: "反対側も同様に行います。横腹の筋肉を意識しましょう。" },
+            { name: "バードドッグ", description: "四つん這いになり、右手と左足、左手と右足のように対角線上の手足を伸ばします。" },
+            { name: "キャット＆カウ", description: "四つん這いで背中を丸めたり反らせたりします。背骨のストレッチです。" },
+            { name: "ヒップアブダクション", description: "横向きに寝て、上側の脚をゆっくり上げ下げします。お尻の横の筋肉を使います。" },
+            { name: "レッグリフト", description: "仰向けで片足ずつゆっくり上げ下げします。腰が浮かないように注意。" },
+            { name: "グルートブリッジ", description: "ヒップリフトの姿勢から片足を上げ、お尻を持ち上げます。よりお尻に効きます。" },
+            { name: "膝抱えストレッチ", description: "仰向けで両膝を抱え、胸に引き寄せます。背中と腰を優しくほぐします。" },
+            { name: "腕回し前後", description: "立ったまま、腕を前回し・後ろ回しします。肩甲骨から大きく動かしましょう。" },
+            { name: "トランクツイスト", description: "床に座り、膝を立てて上半身を左右にひねります。お腹周りのシェイプアップに。" },
+            { name: "サイドレッグリフト", description: "横向きに寝て、上の脚をまっすぐ伸ばしたまま上げ下げします。内ももにも効果的。" },
+            { name: "アンクルサークル", description: "座った状態や寝た状態で、足首を内外にゆっくり回します。" },
+            { name: "チェストオープナー", description: "立ったまま、体の後ろで手を組み、胸を大きく開きます。猫背改善に。" },
+            { name: "クワッドストレッチ", description: "立った状態で片足の甲を持ち、かかとをお尻に近づけて太ももの前を伸ばします。" },
+            { name: "スタンディングハムストリング", description: "足を一歩前に出し、かかとをつけます。お尻を後ろに引き、太ももの裏を伸ばします。" },
+            { name: "ボーナス：30秒休憩", description: "少しだけ休憩！次の種目に備えて呼吸を整えましょう。" }
+        ];
+
+        const workoutListEl = document.getElementById('workout-list');
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const setupContainer = document.getElementById('setup-container');
+        const timerContainer = document.getElementById('timer-container');
+        const timerDisplay = document.getElementById('timer-display');
+        const workoutNameEl = document.getElementById('workout-name');
+        const workoutDescriptionEl = document.getElementById('workout-description');
+
+        let todayWorkouts = [];
+        let currentWorkoutIndex = 0;
+        let timer;
+        let isResting = false;
+        
+        // AudioContext for generating sounds
+        let audioCtx;
+        const countdownSoundFreq = 440; // A4
+        const endSoundFreq = 880; // A5
+        const restSoundFreq = 660; // E5
+
+        function initAudio() {
+            if (!audioCtx) {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.error("Web Audio API is not supported in this browser");
+                }
+            }
+        }
+
+        function playSound(frequency, duration, type = 'sine') {
+            if (!audioCtx) return;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + duration);
+        }
+
+        function generateWorkoutList() {
+            const shuffled = [...allWorkouts].sort(() => 0.5 - Math.random());
+            const workoutCount = 8; // Always 8 workouts
+            todayWorkouts = shuffled.slice(0, workoutCount);
+
+            workoutListEl.innerHTML = '';
+            todayWorkouts.forEach(workout => {
+                const li = document.createElement('li');
+                li.textContent = workout.name;
+                workoutListEl.appendChild(li);
+            });
+        }
+
+        function startTimer(duration, onTick, onEnd) {
+            let timeLeft = duration;
+            timerDisplay.textContent = timeLeft;
+
+            timer = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                onTick(timeLeft);
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    onEnd();
+                }
+            }, 1000);
+        }
+
+        function startWorkout() {
+            isResting = false;
+            const workout = todayWorkouts[currentWorkoutIndex];
+            
+            workoutNameEl.textContent = workout.name;
+            workoutDescriptionEl.textContent = workout.description;
+            timerDisplay.style.color = 'var(--primary-color)';
+
+            startTimer(30, 
+                (timeLeft) => { // onTick
+                    if (timeLeft > 0 && timeLeft <= 5) {
+                        playSound(countdownSoundFreq, 0.1);
+                    }
+                },
+                () => { // onEnd
+                    playSound(endSoundFreq, 0.5);
+                    if (currentWorkoutIndex < todayWorkouts.length - 1) {
+                        startRest();
+                    } else {
+                        finishWorkout();
+                    }
+                }
+            );
+        }
+
+        function startRest() {
+            isResting = true;
+            const nextWorkout = todayWorkouts[currentWorkoutIndex + 1];
+
+            workoutNameEl.textContent = "休憩";
+            workoutDescriptionEl.innerHTML = `次は: <strong>${nextWorkout.name}</strong><br><small>${nextWorkout.description}</small>`;
+            timerDisplay.style.color = 'var(--secondary-color)';
+
+            startTimer(10,
+                (timeLeft) => { // onTick
+                    // No sound on tick during rest
+                },
+                () => { // onEnd
+                    playSound(restSoundFreq, 0.3);
+                    currentWorkoutIndex++;
+                    startWorkout();
+                }
+            );
+        }
+
+        function finishWorkout() {
+            workoutNameEl.textContent = "お疲れ様でした！";
+            workoutDescriptionEl.innerHTML = "素晴らしい！今日のトレーニングは完了です。<br>また明日も頑張りましょう！";
+            timerDisplay.textContent = "🎉";
+            timerDisplay.style.color = 'var(--danger-color)';
+            stopBtn.textContent = "戻る";
+        }
+        
+        function stopAndReset() {
+            clearInterval(timer);
+            setupContainer.style.display = 'block';
+            timerContainer.style.display = 'none';
+            stopBtn.textContent = "終了する";
+            generateWorkoutList(); // Generate new list for next time
+            currentWorkoutIndex = 0;
+        }
+
+        startBtn.addEventListener('click', () => {
+            initAudio(); // Initialize AudioContext on user interaction
+            setupContainer.style.display = 'none';
+            timerContainer.style.display = 'block';
+            startWorkout();
+        });
+
+        stopBtn.addEventListener('click', () => {
+            stopAndReset();
+        });
+
+        // Initial generation
+        window.addEventListener('load', generateWorkoutList);
+
+    </script>
+</body>
+</html>
